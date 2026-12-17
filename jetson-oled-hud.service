@@ -1,0 +1,13 @@
+[Unit]
+Description=Jetson OLED HUD Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/jetson-oled-hud
+ExecStart=/usr/local/bin/uv run jetson-oled-hud ssd1306 ./displays/normal.json
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
