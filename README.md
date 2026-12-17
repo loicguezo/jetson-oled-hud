@@ -2,6 +2,13 @@
 
 A lightweight, modular OLED HUD displaying live system metrics (**CPU**, **GPU**, **TEMP**, **RAM**, **DISK** and **IP**) on NVIDIA Jetson boards.
 
+**Display Modes**:
+
+|         `Normal`         |         `Compact`         |
+| :----------------------: | :-----------------------: |
+| `./displays/normal.json` | `./displays/compact.json` |
+|  ![](./img/normal.jpeg)  |  ![](./img/compact.jpeg)  |
+
 ## How It Works
 
 Two ready-to-use JSON layouts are already included in the `displays/` directory. You can easily customize what appears on the screen by editing an existing file or creating your own, then passing its path as `<Display Mode>`.
