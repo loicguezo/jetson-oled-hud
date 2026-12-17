@@ -2,11 +2,38 @@
 
 A lightweight, modular OLED HUD displaying live system metrics (**CPU**, **GPU**, **TEMP**, **RAM**, **DISK** and **IP**) on NVIDIA Jetson boards.
 
+## How It Works
+
+Two ready-to-use JSON layouts are already included in the `displays/` directory. You can easily customize what appears on the screen by editing an existing file or creating your own, then passing its path as `<Display Mode>`.
+
+Each metric (`CPU`, `GPU`, `TEMP`, `RAM`, `DISK`, `IP`) supports three display modes:
+
+| Mode       | Accepted Values           | Description                      |
+| :--------- | :------------------------ | :------------------------------- |
+| **Hidden** | `"none"`, `""`, `0`       | Hides the metric from the screen |
+| **Bar**    | `"bar"`, `1`              | Displays a visual progress bar   |
+| **Text**   | `"text"`, `2` (or higher) | Displays the raw text value      |
+
+> I deliberately hid one of the six metrics because the SSD1306 screen is too small to display all six clearly.
+
+**Example:**
+
+```json
+{
+    "CPU": "bar",
+    "GPU": "bar",
+    "RAM": "bar",
+    "DISK": "none",
+    "TEMP": "text",
+    "IP": "text"
+}
+```
+
 ## Installation
 
 ### Prerequisites
 
-- Being root of your system.
+- Root access of your system (`sudo`).
 - An NVIDIA Jetson board (other Linux hardware may work, though it is not guaranteed).
 - [uv](https://docs.astral.sh/uv) installed to manage Python and dependencies automatically.
 
