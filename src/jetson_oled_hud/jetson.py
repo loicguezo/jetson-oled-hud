@@ -1,3 +1,4 @@
+import shutil
 import socket
 from enum import Enum, auto
 from functools import cache
@@ -20,6 +21,7 @@ def _paths(model: JetsonModel) -> dict[str, Path]:
             }
 
 
+@cache
 def get_model() -> JetsonModel:
     raw = (
         Path("/sys/firmware/devicetree/base/model").read_text().strip("\x00 \n").lower()
@@ -77,3 +79,19 @@ def get_ip() -> str:
             return s.getsockname()[0]
     except OSError:
         return ""
+
+
+def get_disk(path: str = "/") -> dict[str, float]:
+    try:
+        usage = shutil.disk_usage(path)
+        total_gb = usage.total / (1024**3)
+        used_gb = usage.used / (1024**3)
+        return {
+            "used_gb": round(used_gb, 1),
+            "total_gb": round(total_gb, 1),
+            "percent": round(
+                (usage.used / usage.total * 100.0) if usage.total else 0.0, 1
+            ),
+        }
+    except OSError:
+        return {"used_gb": 0.0, "total_gb": 0.0, "percent": 0.0}
