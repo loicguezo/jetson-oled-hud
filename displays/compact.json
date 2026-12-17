@@ -1,0 +1,8 @@
+{
+    "CPU": "text",
+    "GPU": "text",
+    "TEMP": "text",
+    "RAM": "text",
+    "DISK": "none",
+    "IP": "text"
+}
