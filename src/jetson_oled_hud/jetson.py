@@ -1,60 +1,62 @@
 import socket
+from enum import Enum, auto
+from functools import cache
 from pathlib import Path
 
-THERMAL_PATH = Path("/sys/class/thermal")
-PLATFORM_PATH = Path("/sys/devices/platform")
+
+class JetsonModel(Enum):
+    ORIN_NANO = auto()
 
 
-def find_thermal_zones() -> dict[str, Path]:
-    zones: dict[str, Path] = {}
-    if not THERMAL_PATH.exists():
-        return zones
-
-    for zone in THERMAL_PATH.glob("thermal_zone*"):
-        type_file = zone / "type"
-        temp_file = zone / "temp"
-        if type_file.exists() and temp_file.exists():
-            try:
-                name = type_file.read_text().strip().lower()
-                zones[name] = temp_file
-            except OSError:
-                continue
-    return zones
+@cache
+def _paths(model: JetsonModel) -> dict[str, Path]:
+    match model:
+        case JetsonModel.ORIN_NANO:
+            return {
+                "cpu_temp": Path("/sys/class/thermal/thermal_zone0/temp"),
+                "gpu_temp": Path("/sys/class/thermal/thermal_zone1/temp"),
+                "gpu_load": Path("/sys/devices/platform/17000000.gpu/load"),
+                "ram": Path("/proc/meminfo"),
+            }
 
 
-def find_gpu_load_path() -> Path | None:
-    if not PLATFORM_PATH.exists():
-        return None
-    for pattern in ("*.gpu/load", "*.ga10b/load", "gpu.*/load"):
-        matches = list(PLATFORM_PATH.glob(pattern))
-        if matches:
-            return matches[0]
-    return None
+def get_model() -> JetsonModel:
+    raw = (
+        Path("/sys/firmware/devicetree/base/model").read_text().strip("\x00 \n").lower()
+    )
+    match raw:
+        case s if "orin nano" in s:
+            return JetsonModel.ORIN_NANO
+        case _:
+            raise ValueError(f"Unsupported Jetson model: {raw}")
 
 
-def get_temperatures(zones: dict[str, Path]) -> dict[str, float]:
-    temps: dict[str, float] = {}
-    for name, temp_file in zones.items():
-        try:
-            temps[name] = round(int(temp_file.read_text().strip()) / 1000.0, 1)
-        except (OSError, ValueError):
-            continue
-    return temps
-
-
-def get_gpu_load(gpu_path: Path | None) -> float:
-    if not gpu_path:
-        return -1.0
+def _read_int(path: Path) -> int:
     try:
-        return round(int(gpu_path.read_text().strip()) / 10.0, 1)
+        return int(path.read_text().strip())
     except (OSError, ValueError):
-        return -1.0
+        return -1
 
 
-def get_ram() -> dict[str, float]:
+def get_temperatures(model: JetsonModel) -> dict[str, float]:
+    paths = _paths(model)
+    cpu_raw = _read_int(paths["cpu_temp"])
+    gpu_raw = _read_int(paths["gpu_temp"])
+    return {
+        "cpu": round(cpu_raw / 1000.0, 1) if cpu_raw >= 0 else -1.0,
+        "gpu": round(gpu_raw / 1000.0, 1) if gpu_raw >= 0 else -1.0,
+    }
+
+
+def get_gpu_load(model: JetsonModel) -> float:
+    raw = _read_int(_paths(model)["gpu_load"])
+    return round(raw / 10.0, 1) if raw >= 0 else -1.0
+
+
+def get_ram(model: JetsonModel) -> dict[str, float]:
     info: dict[str, int] = {}
     try:
-        for line in Path("/proc/meminfo").read_text().splitlines():
+        for line in _paths(model)["ram"].read_text().splitlines():
             key, val = line.split(":", 1)
             info[key.strip()] = int(val.strip().split()[0])
         total_kb = info.get("MemTotal", 0)
@@ -74,4 +76,4 @@ def get_ip() -> str:
             s.connect(("8.8.8.8", 80))
             return s.getsockname()[0]
     except OSError:
-        return "N/A"
+        return ""
